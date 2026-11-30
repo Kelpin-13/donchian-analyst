@@ -1435,7 +1435,10 @@ section('Alpaca paper trading');
     M.run("telegramCall_('sendMessage', { chat_id: '42', text: 'daily' })");
     ok(M.telegram.length === before, 'telegram: weekly-only mode skips ordinary messages');
     M.run("telegramCall_('sendMessage', { chat_id: '42', text: 'scorecard' }, { weekly: true })");
-    ok(M.telegram.length === before + 1, 'telegram: the weekly scorecard still goes out');
+    ok(M.telegram.length === before, 'telegram: switched off, not even the weekly scorecard goes out');
+    M.run('TELEGRAM_CFG.off = false');
+    M.run("telegramCall_('sendMessage', { chat_id: '42', text: 'scorecard' }, { weekly: true })");
+    ok(M.telegram.length === before + 1, 'telegram: with off false, the weekly scorecard goes out');
   }
   W.ctx.__f = [{ symbol: 'XYZ', side: 'buy', qty: '100', price: '110', transaction_time: '2026-11-20T20:59:00Z' },
                { symbol: 'XYZ', side: 'sell', qty: '50', price: '116', transaction_time: '2026-11-25T20:59:00Z' },

@@ -111,9 +111,12 @@ function morningMapOff() {
  * daily report, MT5 alerts, gap signals and Alpaca order messages still run and still write the Sheet; they just do not
  * reach Telegram. Set weeklyOnly to false to bring them back.
  */
-const TELEGRAM_CFG = { weeklyOnly: true };
+// off (owner, 1 Dec 2026: "stop telegram popup for now"): nothing at all is sent, the weekly scorecard included (it is still
+// written to the Alpaca tab). Set off to false to bring the weekly scorecard back.
+const TELEGRAM_CFG = { weeklyOnly: true, off: true };
 /** Telegram Bot API call. Errors carry Telegram's description, never the URL (it holds the token). */
 function telegramCall_(method, payload, opts) {
+  if (TELEGRAM_CFG.off && /^send/.test(method)) return null;                                                       // all off
   if (TELEGRAM_CFG.weeklyOnly && /^send/.test(method) && !(opts && (opts.weekly || opts.reply))) return null;   // muted
   const res = UrlFetchApp.fetch('https://api.telegram.org/bot' + secret_('TELEGRAM_BOT_TOKEN', true) + '/' + method,
                                 { method: 'post', muteHttpExceptions: true, payload: payload });
