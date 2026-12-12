@@ -3,8 +3,8 @@
 <main>
   <header>
     <span class="eyebrow">Backtest report · Gold (XAU/USD) · five strategies, each tested on its own</span>
-    <h1>Five Gold Strategies Backtest</h1>
-    <p>The five strategies the gold robots run, each put through the same full test, ordered from the one that trades most to the one that trades least. Written for a beginner: chapter 1 explains every word, and every result says what it means.</p>
+    <h1 id="h1">Five Gold Strategies Backtest</h1>
+    <p id="intro">The five strategies the gold robots run, each put through the same full test, ordered from the one that trades most to the one that trades least. Written for a beginner: chapter 1 explains every word, and every result says what it means.</p>
     <div class="meta" id="meta"></div>
   </header>
   <section>
@@ -19,7 +19,11 @@
 </main>
 <script>
 const DATA = /*DATA*/null;
-const ST = DATA.strategies, ORD = DATA.order, ACC = 10000;
+const ST = DATA.strategies, ORD = DATA.order, ACC = 10000, ONE = ORD.length === 1;
+if (ONE) {
+  $('h1').textContent = ST[ORD[0]].name + ' Backtest';
+  $('intro').textContent = 'A full, step-by-step test of one of the five gold strategies the robots run (it trades ' + ST[ORD[0]].base.all.perWeek.toFixed(1) + ' times a week; rank ' + DATA.rank + ' of 5 by how often it trades). Written for a beginner: chapter 1 explains every word, and every result says what it means.';
+}
 const R1 = (v, d = 1) => (v >= 0 ? '+' : '') + v.toFixed(d) + ' R';
 const usd50 = r => susd(r * 50);
 const verdictPill = s => s.verdict === 'evidence holds' ? pill('pass', 'EVIDENCE HOLDS') : pill('fail', 'NOT ESTABLISHED');
@@ -29,7 +33,7 @@ $('meta').innerHTML = ['Main test ' + DATA.from + ' to ' + DATA.to, 'Long test 2
 $('t-sum').innerHTML = '<thead><tr><th>Strategy (most trades first)</th><th class="n">Trades a week</th><th class="n">Profit, realistic prices</th><th class="n">Per trade</th><th>Luck test</th><th>2008–2022</th><th>Verdict</th></tr></thead><tbody>' +
   ORD.map(id => { const s = ST[id]; return '<tr><td><a href="#ch-' + (3 + ORD.indexOf(id)) + '">' + s.name + '</a></td><td class="n">' + s.base.all.perWeek.toFixed(1) + '</td><td class="n">' + usd50(s.real.r[1]) + '</td><td class="n">$' + (s.real.exp[1] * 50).toFixed(2) + '</td><td>' + PF(s.luck.pass) + '</td><td>' + longPill(s) + '</td><td>' + verdictPill(s) + '</td></tr>'; }).join('') + '</tbody>';
 const held = ORD.filter(id => ST[id].verdict === 'evidence holds');
-$('answer').innerHTML = '<p><b>' + (held.length ? held.map(id => ST[id].name).join(', ') + ' passed both key tests.' : 'None of the five passed both key tests.') + '</b> All five made money in 2023–2026, a strong rise in gold. The two tests that matter most ask whether a profit is more than luck (the coin-flip test) and whether it also existed in other markets (2008–2022, which no setting was chosen on). Profits shown are on a $10,000 account risking $50 a trade, over 3.5 years, with realistic trading prices.</p>';
+$('answer').innerHTML = '<p><b>' + (ONE ? (held.length ? 'It passed both key tests.' : 'It did not pass both key tests.') : held.length ? held.map(id => ST[id].name).join(', ') + ' passed both key tests.' : 'None of the five passed both key tests.') + '</b> ' + (ONE ? 'It' : 'All five') + ' made money in 2023–2026, a strong rise in gold. The two tests that matter most ask whether a profit is more than luck (the coin-flip test) and whether it also existed in other markets (2008–2022, which no setting was chosen on). Profits shown are on a $10,000 account risking $50 a trade, over 3.5 years, with realistic trading prices.</p>';
 
 /* 1 glossary */ const G1 = [
   ['Strategy', 'A fixed set of rules saying when to buy or sell, where to put the stop and when to get out.'],
@@ -58,7 +62,7 @@ $('answer').innerHTML = '<p><b>' + (held.length ? held.map(id => ST[id].name).jo
 ];
 chapter({ no: 1, title: 'Words used in this report', kind: 'setup',
   body: '<div class="scroll"><table><thead><tr><th>Word</th><th>What it means</th></tr></thead><tbody>' + G1.map(([w, m]) => '<tr><td><b>' + w + '</b></td><td style="white-space:normal">' + m + '</td></tr>').join('') + '</tbody></table></div>',
-  next: 'Before the strategies: one test plan, used the same way for all five.' });
+  next: 'Before the results: the test plan.' });
 
 /* 2 plan */ chapter({ no: 2, title: 'How each strategy was tested', kind: 'setup',
   body: '<ol><li><b>Ideal prices</b>, April 2023 – October 2026: the starting point.</li>' +
@@ -68,7 +72,7 @@ chapter({ no: 1, title: 'Words used in this report', kind: 'setup',
         '<li><b>2008–2022</b>, never used to choose anything. <b>Pass:</b> makes money overall. Four of the five trade on 15-minute candles, which only exist from 2023, so they were tested on hourly candles; a check on 2023–2026 first confirms the hourly version behaves like the real one (else “cannot test”).</li>' +
         '<li><b>The held-out month</b>, 9 October – 6 November 2026.</li></ol>' +
         '<p><b>Verdict rule, written before the run:</b> a strategy’s evidence holds only if it passes both the luck test and the 2008–2022 test. Each strategy is tested alone on a $10,000 account risking $50 a trade.</p>',
-  next: 'The strategies, starting with the one that trades most.' });
+  next: ONE ? 'The strategy and its results.' : 'The strategies, starting with the one that trades most.' });
 
 /* 3..7 one per strategy */
 const RULES = {
@@ -89,7 +93,7 @@ ORD.forEach((id, j) => {
   lines.push('Best year: ' + best + ' (' + R1(s.base.years[best].r) + ' of ' + R1(a.r) + ' in total).');
   lines.push(lk.pass ? 'It beats the coin flips, so its direction choice is not luck in these years.' : 'It does <b>not</b> beat 95% of coin flips: its profit could be luck plus gold’s rise.');
   lines.push(!lg.gate ? 'It could not be tested on 2008–2022 (its hourly version did not match the real one).' : lg.pass ? 'It also made money over 2008–2022.' : (lg.free.r < 0 ? 'It <b>lost money over 2008–2022</b>, even with almost no trading costs (' + R1(lg.free.r) + ').' : 'It <b>lost money over 2008–2022</b> with realistic costs (' + R1(lg.stats.r) + '). Only with almost free trading would it have made ' + R1(lg.free.r) + ', and that is unrealistic: the old price data has no spread at all. So its edge in those years was smaller than its costs.'));
-  chapter({ no: 3 + j, title: (j + 1) + '. ' + s.name, kind: a.perWeek.toFixed(1) + ' trades a week', result: verdictPill(s),
+  chapter({ no: 3 + j, title: ONE ? s.name : (j + 1) + '. ' + s.name, kind: a.perWeek.toFixed(1) + ' trades a week', result: verdictPill(s),
     body: '<dl class="rules"><dt>Rule</dt><dd>' + RULES[id][0] + '</dd><dt>Filter</dt><dd>' + RULES[id][1] + '</dd><dt>Exits</dt><dd>' + RULES[id][2] + '</dd><dt>Idea</dt><dd>' + RULES[id][3] + '</dd></dl>' +
       '<div class="scroll"><table><thead><tr><th>Apr 2023 – Oct 2026</th><th class="n">Ideal prices</th><th class="n">Realistic, typical run</th><th class="n">Realistic, worst 5%</th></tr></thead><tbody>' +
       '<tr><td>Profit on $10,000</td><td class="n">' + usd50(a.r) + '</td><td class="n">' + usd50(rl.r[1]) + '</td><td class="n">' + usd50(rl.r[0]) + '</td></tr>' +
@@ -110,15 +114,15 @@ ORD.forEach((id, j) => {
       '<tr><td>Held-out month</td><td></td><td>' + R1(s.fresh.base.r) + ' on ' + s.fresh.base.n + ' trades (realistic ' + R1(s.fresh.med) + ')</td></tr></tbody></table></div>' +
       (lg.gate ? '<h3>2008–2026 year by year (hourly version, $0.50 extra cost a side)</h3><div class="chart" id="ly' + id + '"></div>' : '') +
       '<h3>What it means</h3><ul>' + lines.map(x => '<li>' + x + '</li>').join('') + '</ul>',
-    next: j < ORD.length - 1 ? 'Next, ' + ST[ORD[j + 1]].name + ', which trades less often.' : 'All five side by side.' });
+    next: j < ORD.length - 1 ? 'Next, ' + ST[ORD[j + 1]].name + ', which trades less often.' : ONE ? 'What these tests cannot show.' : 'All five side by side.' });
 });
 
-/* 8 comparison */ chapter({ no: 3 + ORD.length, title: 'All five side by side', kind: 'summary',
+/* 8 comparison */ if (!ONE) chapter({ no: 3 + ORD.length, title: 'All five side by side', kind: 'summary',
   body: '<div class="scroll"><table><thead><tr><th>Strategy</th><th class="n">Trades</th><th class="n">Win rate</th><th class="n">Profit factor (realistic)</th><th class="n">Profit (realistic)</th><th class="n">Worst drop</th><th class="n">2008–2022</th></tr></thead><tbody>' +
         ORD.map(id => { const s = ST[id]; return '<tr><td>' + s.name + '</td><td class="n">' + s.base.all.n + '</td><td class="n">' + pc(s.base.all.win, 0) + '</td><td class="n">' + s.real.pf[1].toFixed(2) + '</td><td class="n">' + usd50(s.real.r[1]) + '</td><td class="n">' + pc(s.real.dd[1]) + '</td><td class="n">' + (s.long.gate ? R1(s.long.stats.r, 0) : 'n/a') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
         '<p><b>Trading often did not mean earning more:</b> the most active strategies keep the least per trade once realistic costs are in. Holding gold over the same 3.5 years made +111%.</p>',
   next: 'What these tests cannot show.' });
-chapter({ no: 4 + ORD.length, title: 'Limits and lessons', kind: 'summary',
+chapter({ no: (ONE ? 3 : 4) + ORD.length, title: 'Limits and lessons', kind: 'summary',
   body: '<ul>' + [
     '<b>One market phase:</b> the detailed test covers 2023–2026, mostly a strong gold rise.',
     '<b>Hourly stand-ins</b> for 2008–2022 are coarser than the 15-minute candles the robot uses.',
