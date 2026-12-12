@@ -1,0 +1,151 @@
+<title>Five Gold Strategies Backtest</title>
+<meta name="claude:search" content="A step-by-step backtest report of five gold day-trading and swing strategies, written for a beginner. A glossary explains every trading term, then each strategy gets its own chapter with its rule, results with ideal and realistic prices, a coin-flip luck test and a 15-year history test, ending with a side-by-side comparison. Also known as a strategy tear sheet or trading backtest comparison.">
+<main>
+  <header>
+    <span class="eyebrow">Backtest report · Gold (XAU/USD) · five strategies, each tested on its own</span>
+    <h1>Five Gold Strategies Backtest</h1>
+    <p>The five strategies the gold robots run, each put through the same full test, ordered from the one that trades most to the one that trades least. Written for a beginner: chapter 1 explains every word, and every result says what it means.</p>
+    <div class="meta" id="meta"></div>
+  </header>
+  <section>
+    <span class="eyebrow">The answer in short</span>
+    <div class="scroll"><table id="t-sum"></table></div>
+    <div class="answer" id="answer"></div>
+    <h3>Chapters</h3>
+    <ol class="toc" id="toc"></ol>
+  </section>
+  <div id="chapters" style="display:flex;flex-direction:column;gap:22px"></div>
+  <footer id="foot"></footer>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const ST = DATA.strategies, ORD = DATA.order, ACC = 10000;
+const R1 = (v, d = 1) => (v >= 0 ? '+' : '') + v.toFixed(d) + ' R';
+const usd50 = r => susd(r * 50);
+const verdictPill = s => s.verdict === 'evidence holds' ? pill('pass', 'EVIDENCE HOLDS') : pill('fail', 'NOT ESTABLISHED');
+const longPill = s => !s.long.gate ? pill('neutral', 'CANNOT TEST') : PF(s.long.pass);
+
+$('meta').innerHTML = ['Main test ' + DATA.from + ' to ' + DATA.to, 'Long test 2008–2022', 'Built ' + DATA.built, pill('neutral', 'DEMO ACCOUNT · NOT LIVE')].map(x => '<span>' + x + '</span>').join('');
+$('t-sum').innerHTML = '<thead><tr><th>Strategy (most trades first)</th><th class="n">Trades a week</th><th class="n">Profit, realistic prices</th><th class="n">Per trade</th><th>Luck test</th><th>2008–2022</th><th>Verdict</th></tr></thead><tbody>' +
+  ORD.map(id => { const s = ST[id]; return '<tr><td><a href="#ch-' + (3 + ORD.indexOf(id)) + '">' + s.name + '</a></td><td class="n">' + s.base.all.perWeek.toFixed(1) + '</td><td class="n">' + usd50(s.real.r[1]) + '</td><td class="n">$' + (s.real.exp[1] * 50).toFixed(2) + '</td><td>' + PF(s.luck.pass) + '</td><td>' + longPill(s) + '</td><td>' + verdictPill(s) + '</td></tr>'; }).join('') + '</tbody>';
+const held = ORD.filter(id => ST[id].verdict === 'evidence holds');
+$('answer').innerHTML = '<p><b>' + (held.length ? held.map(id => ST[id].name).join(', ') + ' passed both key tests.' : 'None of the five passed both key tests.') + '</b> All five made money in 2023–2026, a strong rise in gold. The two tests that matter most ask whether a profit is more than luck (the coin-flip test) and whether it also existed in other markets (2008–2022, which no setting was chosen on). Profits shown are on a $10,000 account risking $50 a trade, over 3.5 years, with realistic trading prices.</p>';
+
+/* 1 glossary */ const G1 = [
+  ['Strategy', 'A fixed set of rules saying when to buy or sell, where to put the stop and when to get out.'],
+  ['Gold, XAU/USD', 'The price of one ounce of gold in US dollars. The robots trade it as a CFD: a contract that follows the price without owning the metal.'],
+  ['Candle (bar)', 'One block on the chart for a fixed time (15 minutes, 1 hour, 4 hours), showing the open, high, low and close for that time.'],
+  ['Server time', 'The broker’s clock, New York time + 7 hours. Malaysia is 5 or 6 hours ahead of it.'],
+  ['Long / short', 'Long = buy, profit if the price rises. Short = sell first and buy back later, profit if the price falls.'],
+  ['Breakout', 'The price moving past a level it hadn’t crossed for a while, like the top of a recent range. Breakout strategies bet the move continues.'],
+  ['Trend', 'The bigger direction of the price. The robots use “is the price above or below its average of the last 100 four-hour candles (EMA 100)?”'],
+  ['ATR', 'Average True Range: how far the price typically moves in a period. It measures how jumpy the market is; stops are often set as a fraction or multiple of it.'],
+  ['Stop (stop-loss)', 'An automatic exit price that caps the loss if the trade goes wrong.'],
+  ['Take-profit', 'An automatic exit price that banks the profit once the trade has gone far enough your way.'],
+  ['Risk per trade, R', 'The most one trade can lose if the stop works: here $50 on $10,000. That $50 is “1 R”. +2 R means a trade won $100; −1 R means it lost $50.'],
+  ['Win rate', 'The share of trades that made money.'],
+  ['Expectancy (per trade)', 'The average profit per trade, in R or dollars. Positive means the rule makes money over many trades. This is the single most important number.'],
+  ['Profit factor', 'Total money won ÷ total money lost. 1.0 breaks even; 1.5 means $1.50 won for every $1 lost.'],
+  ['Drawdown (worst drop)', 'The biggest fall from a high point of the account, in %.'],
+  ['Losing streak', 'The most losing trades in a row.'],
+  ['Slippage, fills', 'The price you actually get (the fill) is often a little worse than the one you wanted. The difference is slippage, a hidden cost.'],
+  ['Ideal vs realistic prices', 'Ideal: the research’s own small costs. Realistic: each trade gets a random extra cost drawn from the demo account’s real fills (worse near big US news), repeated 200 times.'],
+  ['Coin-flip (luck) test', 'Every real trade replayed at the same time, with the same stop and target, but buy or sell decided by a coin flip, 200 times. A real edge must beat 95% of them.'],
+  ['Long-history test', 'The same rule on 2008–2022, years never used to choose any setting. It shows whether the rule works in other kinds of markets.'],
+  ['Held-out month', 'Price data kept aside and run only once at the end.'],
+  ['Over-fitting', 'Tuning a rule to the past so closely that it fails on new data.'],
+  ['Percentile', 'Where a value sits in a list sorted from worst to best; the 95th percentile beats 95% of the list.']
+];
+chapter({ no: 1, title: 'Words used in this report', kind: 'setup',
+  body: '<div class="scroll"><table><thead><tr><th>Word</th><th>What it means</th></tr></thead><tbody>' + G1.map(([w, m]) => '<tr><td><b>' + w + '</b></td><td style="white-space:normal">' + m + '</td></tr>').join('') + '</tbody></table></div>',
+  next: 'Before the strategies: one test plan, used the same way for all five.' });
+
+/* 2 plan */ chapter({ no: 2, title: 'How each strategy was tested', kind: 'setup',
+  body: '<ol><li><b>Ideal prices</b>, April 2023 – October 2026: the starting point.</li>' +
+        '<li><b>Realistic prices</b>: 200 runs with real slippage. This is the number to trust.</li>' +
+        '<li><b>Inside the trades</b>: by year, buys vs shorts, how trades end, losing streak.</li>' +
+        '<li><b>Coin-flip luck test</b>. <b>Pass:</b> beats 95% of 200 coin-flip versions.</li>' +
+        '<li><b>2008–2022</b>, never used to choose anything. <b>Pass:</b> makes money overall. Four of the five trade on 15-minute candles, which only exist from 2023, so they were tested on hourly candles; a check on 2023–2026 first confirms the hourly version behaves like the real one (else “cannot test”).</li>' +
+        '<li><b>The held-out month</b>, 9 October – 6 November 2026.</li></ol>' +
+        '<p><b>Verdict rule, written before the run:</b> a strategy’s evidence holds only if it passes both the luck test and the 2008–2022 test. Each strategy is tested alone on a $10,000 account risking $50 a trade.</p>',
+  next: 'The strategies, starting with the one that trades most.' });
+
+/* 3..7 one per strategy */
+const RULES = {
+  MOM_16: ['At 16:00 server time, if gold is above the day’s open, buy; if below, sell short.', 'Only in the direction of the 4-hour trend.', 'Stop: half a normal day’s range (0.5 × daily ATR). Take-profit: 1.5 × the stop. Out by 23:00.', 'Bets that the day’s move so far continues into the US session.'],
+  ASIAN_NARROW: ['From 01:00 to 09:00 server time (the Asian session), note gold’s high and low.', 'Only on nights when that range is unusually narrow compared with a normal day.', 'Place a buy just above the high and a sell just below the low (09:00–15:00). Stop: the other side of the range. Take-profit: 1.5 × the stop. Out by 23:00.', 'Bets that a quiet night is followed by a strong move when Europe opens.'],
+  DUAL_THRUST: ['From the last 4 days, measure a “range” (the larger of highest high − lowest close and highest close − lowest low).', 'Buy if price rises half that range above today’s open; sell if it falls half the range below.', 'If the opposite level is hit later, flip to the other side. Orders until 20:00, take-profit 1.5 × the stop, out by 23:00, skipped if the stop would cost over $150.', 'Bets that a big move away from the open keeps going.'],
+  R_BREAKER: ['From yesterday’s high, low and close, compute six price levels around a central “pivot”.', 'Buy when price breaks well above yesterday’s range; sell when it breaks well below. Also turn around when the day overshoots one level and falls back through another.', 'Only with the 4-hour trend. Stop: 0.5 × daily ATR. Take-profit: 3 × the stop. No new trades after 20:00, out by 23:00.', 'Combines breakouts with reversals at classic levels.'],
+  H4: ['On 4-hour candles: buy when a candle closes above the highest high of the previous 20 candles (about 3½ days), only if above the 100-candle average. Mirror image for shorts.', 'Stop: 2 × the 4-hour ATR. Take-profit: 1.5 × the stop. A trailing stop follows the price once the trade is 1 stop in profit.', 'Also out on a close below the 10-candle low (above the high, for shorts) or after 60 candles (10 days). Can be held overnight.', 'Classic trend following, like the famous “Turtle Traders”.']
+};
+ORD.forEach((id, j) => {
+  const s = ST[id], a = s.base.all, rl = s.real, lk = s.luck, lg = s.long, ys = Object.keys(s.base.years).sort();
+  const exits = Object.entries(s.base.exits).sort((x, y) => y[1].n - x[1].n);
+  const EXN = { TARGET: 'Take-profit', STOP: 'Stop', SESSION: 'Closed at 23:00', CHANNEL: 'Channel exit', TIME: '10 days in the trade', REVERSE: 'Flipped to the other side', TRAIL: 'Trailing stop', OTHER: 'Other' };
+  const lines = [];
+  lines.push(rl.exp[1] * 50 < 2 ? '<b>Very thin:</b> about $' + (rl.exp[1] * 50).toFixed(2) + ' per trade after realistic costs; slightly worse prices would erase it.' : 'After realistic costs it keeps about $' + (rl.exp[1] * 50).toFixed(2) + ' per trade.');
+  lines.push('Realistic prices keep ' + Math.max(0, rl.r[1] / a.r * 100).toFixed(0) + '% of the ideal profit.');
+  const best = ys.slice().sort((x, y) => s.base.years[y].r - s.base.years[x].r)[0];
+  lines.push('Best year: ' + best + ' (' + R1(s.base.years[best].r) + ' of ' + R1(a.r) + ' in total).');
+  lines.push(lk.pass ? 'It beats the coin flips, so its direction choice is not luck in these years.' : 'It does <b>not</b> beat 95% of coin flips: its profit could be luck plus gold’s rise.');
+  lines.push(!lg.gate ? 'It could not be tested on 2008–2022 (its hourly version did not match the real one).' : lg.pass ? 'It also made money over 2008–2022.' : (lg.free.r < 0 ? 'It <b>lost money over 2008–2022</b>, even with almost no trading costs (' + R1(lg.free.r) + ').' : 'It <b>lost money over 2008–2022</b> with realistic costs (' + R1(lg.stats.r) + '). Only with almost free trading would it have made ' + R1(lg.free.r) + ', and that is unrealistic: the old price data has no spread at all. So its edge in those years was smaller than its costs.'));
+  chapter({ no: 3 + j, title: (j + 1) + '. ' + s.name, kind: a.perWeek.toFixed(1) + ' trades a week', result: verdictPill(s),
+    body: '<dl class="rules"><dt>Rule</dt><dd>' + RULES[id][0] + '</dd><dt>Filter</dt><dd>' + RULES[id][1] + '</dd><dt>Exits</dt><dd>' + RULES[id][2] + '</dd><dt>Idea</dt><dd>' + RULES[id][3] + '</dd></dl>' +
+      '<div class="scroll"><table><thead><tr><th>Apr 2023 – Oct 2026</th><th class="n">Ideal prices</th><th class="n">Realistic, typical run</th><th class="n">Realistic, worst 5%</th></tr></thead><tbody>' +
+      '<tr><td>Profit on $10,000</td><td class="n">' + usd50(a.r) + '</td><td class="n">' + usd50(rl.r[1]) + '</td><td class="n">' + usd50(rl.r[0]) + '</td></tr>' +
+      '<tr><td>Per trade (expectancy)</td><td class="n">' + R1(a.exp, 3) + '</td><td class="n">' + R1(rl.exp[1], 3) + '</td><td class="n">' + R1(rl.exp[0], 3) + '</td></tr>' +
+      '<tr><td>Profit factor</td><td class="n">' + (a.pf || 0).toFixed(2) + '</td><td class="n">' + rl.pf[1].toFixed(2) + '</td><td class="n">' + rl.pf[0].toFixed(2) + '</td></tr>' +
+      '<tr><td>Worst drop</td><td class="n">' + pc(a.dd) + '</td><td class="n">' + pc(rl.dd[1]) + '</td><td class="n">' + pc(rl.dd[2]) + '</td></tr>' +
+      '<tr><td>Trades · win rate · avg win / loss</td><td class="n" colspan="3">' + a.n + ' · ' + pc(a.win, 0) + ' · ' + R1(a.avgWin, 2) + ' / ' + R1(a.avgLoss, 2) + '</td></tr>' +
+      '<tr><td>Longest losing streak</td><td class="n" colspan="3">' + a.streak + ' trades</td></tr></tbody></table></div>' +
+      '<div class="legend" id="leg' + id + '"></div><div class="chart" id="eq' + id + '"></div>' +
+      '<div class="two"><div><h3>By year, ideal prices</h3><div class="chart" id="yr' + id + '"></div></div>' +
+      '<div><h3>How trades end</h3><div class="scroll"><table><thead><tr><th>Exit</th><th class="n">Trades</th><th class="n">Total</th></tr></thead><tbody>' +
+      exits.map(([k, v]) => '<tr><td>' + (EXN[k] || k) + '</td><td class="n">' + v.n + '</td><td class="n">' + R1(v.r) + '</td></tr>').join('') + '</tbody></table></div>' +
+      '<p class="small">Buys ' + (s.base.sides.long ? R1(s.base.sides.long.r) + ' on ' + s.base.sides.long.n : '0') + ' · Shorts ' + (s.base.sides.short ? R1(s.base.sides.short.r) + ' on ' + s.base.sides.short.n : '0') + '</p></div></div>' +
+      '<div class="scroll"><table><thead><tr><th>Key tests</th><th>Result</th><th>Detail</th></tr></thead><tbody>' +
+      '<tr><td>Coin-flip luck test</td><td>' + PF(lk.pass) + '</td><td style="white-space:normal">Real ' + R1(lk.realMed) + ' against coin flips ' + R1(lk.p50) + ' typical, ' + R1(lk.p95) + ' for the luckiest 5%</td></tr>' +
+      '<tr><td>2008–2022</td><td>' + longPill(s) + '</td><td style="white-space:normal">' + (lg.gate ? R1(lg.stats.r) + ' on ' + lg.stats.n + ' trades, profit factor ' + (lg.stats.pf || 0).toFixed(2) + ' (with $0.50 extra cost a side); ' + R1(lg.free.r) + ' with no extra cost' : 'hourly version ' + R1(lg.gateHourly.r) + ' on ' + lg.gateHourly.n + ' trades vs real ' + R1(lg.gate15.r) + ' on ' + lg.gate15.n + ': too different to stand in') + '</td></tr>' +
+      '<tr><td>2023–24 vs 2025–26</td><td></td><td>' + R1(rl.a) + ' · ' + R1(rl.b) + ' (realistic, typical)</td></tr>' +
+      '<tr><td>Held-out month</td><td></td><td>' + R1(s.fresh.base.r) + ' on ' + s.fresh.base.n + ' trades (realistic ' + R1(s.fresh.med) + ')</td></tr></tbody></table></div>' +
+      (lg.gate ? '<h3>2008–2026 year by year (hourly version, $0.50 extra cost a side)</h3><div class="chart" id="ly' + id + '"></div>' : '') +
+      '<h3>What it means</h3><ul>' + lines.map(x => '<li>' + x + '</li>').join('') + '</ul>',
+    next: j < ORD.length - 1 ? 'Next, ' + ST[ORD[j + 1]].name + ', which trades less often.' : 'All five side by side.' });
+});
+
+/* 8 comparison */ chapter({ no: 3 + ORD.length, title: 'All five side by side', kind: 'summary',
+  body: '<div class="scroll"><table><thead><tr><th>Strategy</th><th class="n">Trades</th><th class="n">Win rate</th><th class="n">Profit factor (realistic)</th><th class="n">Profit (realistic)</th><th class="n">Worst drop</th><th class="n">2008–2022</th></tr></thead><tbody>' +
+        ORD.map(id => { const s = ST[id]; return '<tr><td>' + s.name + '</td><td class="n">' + s.base.all.n + '</td><td class="n">' + pc(s.base.all.win, 0) + '</td><td class="n">' + s.real.pf[1].toFixed(2) + '</td><td class="n">' + usd50(s.real.r[1]) + '</td><td class="n">' + pc(s.real.dd[1]) + '</td><td class="n">' + (s.long.gate ? R1(s.long.stats.r, 0) : 'n/a') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+        '<p><b>Trading often did not mean earning more:</b> the most active strategies keep the least per trade once realistic costs are in. Holding gold over the same 3.5 years made +111%.</p>',
+  next: 'What these tests cannot show.' });
+chapter({ no: 4 + ORD.length, title: 'Limits and lessons', kind: 'summary',
+  body: '<ul>' + [
+    '<b>One market phase:</b> the detailed test covers 2023–2026, mostly a strong gold rise.',
+    '<b>Hourly stand-ins</b> for 2008–2022 are coarser than the 15-minute candles the robot uses.',
+    '<b>The luck test replays trades simply</b>: H4’s trailing stop is not copied, it keeps the real holding time instead.',
+    '<b>Many ideas were tested</b> in this project; a few will look good by chance.',
+    '<b>Simulated, not traded:</b> the live demo record is too short to compare.'
+  ].map(x => '<li>' + x + '</li>').join('') + '</ul>' +
+        '<h3>Lessons</h3><ul><li><b>Judge a strategy by its profit per trade after realistic costs,</b> not by how often it trades.</li><li><b>Beating luck in one period is not enough;</b> a real edge should survive other markets.</li><li><b>Always compare with the simple alternative:</b> holding gold.</li></ul>' });
+
+toc();
+$('foot').innerHTML = '<p><b>Hypothetical results.</b> Backtested performance is simulated with the benefit of hindsight and does not represent actual trading. Past performance does not guarantee future results. Gold CFDs are leveraged products and can lose money quickly. Personal research for learning and discussion, not investment advice.</p><p>Built ' + DATA.built + ' from research/five_lab.js; every figure is computed from its output.</p>';
+
+onRedraw(() => {
+  ORD.forEach(id => {
+    const s = ST[id], ys = Object.keys(s.base.years).sort();
+    legend('leg' + id, [[css('--strat'), 'Realistic prices, typical run'], [css('--muted'), 'Ideal prices']]);
+    const all = s.base.eq.map(p => p[1]).concat(s.real.medEq.map(p => p[1])), lo = Math.min(10000, ...all), hi = Math.max(...all);
+    const step = hi - lo > 2000 ? 1000 : hi - lo > 800 ? 500 : 250, ticks = [];
+    for (let v = Math.floor(lo / step) * step; v <= hi + step; v += step) ticks.push(v);
+    lineChart('eq' + id, [{ pts: s.base.eq, color: css('--muted'), w: 1.4, dash: true, end: true }, { pts: s.real.medEq, color: css('--strat'), w: 2.2, end: true }],
+      { ticks, fmt: usd, h: 220, from: DATA.from, to: DATA.to });
+    const yv = ys.map(y => s.base.years[y].r), m = Math.max(5, ...yv.map(Math.abs));
+    barChart('yr' + id, Object.fromEntries(ys.map(y => [y, s.base.years[y].r])), ys, { color: (k, v) => v >= 0 ? '--strat' : '--fail', fmt: v => Math.round(v) + ' R', ticks: [-Math.round(m), 0, Math.round(m)].filter((v, i, a) => a.indexOf(v) === i), every: 1, h: 170 });
+    if (s.long.gate) {
+      const ly = Object.keys(s.long.years).sort(), lv = ly.map(y => s.long.years[y].r), lm = Math.max(5, ...lv.map(Math.abs));
+      barChart('ly' + id, Object.fromEntries(ly.map(y => [y, s.long.years[y].r])), ly, { color: (k, v) => v >= 0 ? '--strat' : '--fail', fmt: v => Math.round(v) + ' R', ticks: [-Math.round(lm), 0, Math.round(lm)].filter((v, i, a) => a.indexOf(v) === i), every: 2, h: 190 });
+    }
+  });
+});
+</script>

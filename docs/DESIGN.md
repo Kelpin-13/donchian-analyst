@@ -877,3 +877,17 @@ The owner asked for the strategy that trades most often, in full detail. MOM_16 
 - Held-out month: +2.3 R on 10 trades.
 - **C. 2008-2022 on hourly bars: FAIL.** Gate ok (same 520 trades on 2023-26, same sign). -249.3 R on 2,086 trades, PF 0.68 at +$0.50 a side, every year 2008-2023 negative. Added after the run, information only: at $0 extra -20.7 R (PF 0.97), at $0.25 -143.1 R; median stop about $6-10 in 2008-2019 against $24.5 in 2025, so costs weigh far more in calm years.
 - **Verdict (written beforehand): not established.** Nothing in the EA is changed.
+
+## 48. The five gold strategies, each in the same detail (owner, 13 Dec 2026)
+
+`research/five_lab.js` (rules and pass tests committed before the run, 92ad94a) and `research/five_report.js` -> `data/reports/five_report.html`. Each strategy alone at $50 a 1 R, 2023-04 to 2026-10, research costs and 200 runs of realistic fills; B = every real trade replayed with a coin-flip direction (same time, stop, target, holding time), PASS above the 95th percentile; C = 2008-2022 (H4 on its own 4-hour bars, the intraday four on hourly bars after a 2023-26 gate), PASS if total R > 0 at +$0.50 a side.
+
+| Strategy (most trades first) | Trades | Realistic median R | per trade | B luck | C 2008-2022 (+$0.50; at $0 extra) | Verdict |
+|---|---:|---:|---:|---|---|---|
+| Momentum 16:00 | 520 | +10.5 | +0.020 | PASS | FAIL: -249.3 R, PF 0.68 (-20.7) | not established |
+| Asian Narrow | 306 | +7.2 | +0.024 | PASS | cannot test (hourly version took 0 trades: its range check counts 15-minute bars) | not established |
+| Dual Thrust | 270 | +7.2 | +0.027 | PASS | FAIL: -11.3 R, PF 0.96 (+55.9) | not established |
+| H4 Donchian | 209 | +49.3 | +0.237 | PASS | FAIL: -36.6 R, PF 0.92 (+32.0) | not established |
+| R-Breaker | 95 | +10.6 | +0.111 | PASS | FAIL: -85.6 R, PF 0.70 (+4.4) | not established |
+
+All five beat their coin flips in 2023-26; none made money over 2008-2022 at the long tests' cost. The "$0 extra" column runs on the old file's zero spread, cheaper than any real broker; it shows Dual Thrust's and H4's older edge was smaller than a realistic cost. Nothing in the EAs is changed.
