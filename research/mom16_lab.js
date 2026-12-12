@@ -30,6 +30,8 @@
  *    p < 0.005, but not on 2025-26 alone, p = 0.34).
  * Verdict written beforehand: B and C both PASS -> "evidence holds"; either FAIL -> the report says which, and that the
  *    edge is not established. Nothing in the EA is changed by this study.
+ * Added after the run, information only (the verdict is not changed): C repeated at $0 and $0.25 extra a side, and the
+ *   median stop in dollars by year, because this strategy's stops are small and costs weigh more on them.
  * Research only: nothing here trades.
  */
 const fs = require('fs'), path = require('path');
@@ -112,6 +114,8 @@ const longTr = run(h1L, SL, null, 0.5);
 const gateH1 = stats(longTr, FROM, END), gateM15 = stats(base, FROM, END);
 const gate = Math.sign(gateH1.r) === Math.sign(gateM15.r) && Math.abs(gateH1.n - gateM15.n) <= 0.15 * gateM15.n;
 const long = stats(longTr, LONG_FROM, LONG_TO), passC = gate && long.r > 0;
+const costSweep = [0, 0.25, 0.5].map(x => ({ extra: x, s: stats(run(h1L, SL, null, x), LONG_FROM, LONG_TO) }));
+const stopByYear = (() => { const o = {}; run(h1L, SL, null, 0).forEach(t => { const y = day(t.t).slice(0, 4); (o[y] = o[y] || []).push(t.risk); }); return Object.fromEntries(Object.entries(o).map(([y, a]) => [y, a.sort((x, z) => x - z)[a.length >> 1]])); })();
 const longYears = by(longTr.filter(t => t.t >= LONG_FROM), t => day(t.t).slice(0, 4));
 
 const out = {
@@ -126,6 +130,7 @@ const out = {
   luck: { realMedR, flipP5: pct(flips, 5), flipP50: pct(flips, 50), flipP95, flips, pass: passB,
           trendOnly: { r: [5, 50, 95].map(p => pct(trendRuns.map(s => s.r), p)), n: trendRuns[0].n } },
   fresh: { from: day(FRESH), to: '2026-11-06', base: freshBase, rand: [5, 50, 95].map(p => pct(freshRuns, p)), below0: freshRuns.filter(x => x < 0).length },
+  costSweep, stopByYear,
   long: { from: day(LONG_FROM), to: '2022-12-31', gate, gateH1, gateM15, stats: long, years: longYears, pass: passC,
           eq: curve(longTr.filter(t => t.t >= LONG_FROM && t.t < LONG_TO)).filter((x, i, a) => i % 4 === 0 || i === a.length - 1) },
   gold: { ret: goldRet, dd: gdd },

@@ -1,0 +1,213 @@
+<title>Momentum 16:00 Backtest</title>
+<meta name="claude:search" content="A step-by-step backtest report of a gold day-trading rule called Momentum 16:00, written for a beginner. It explains every trading term, then walks through each test chapter by chapter with charts and tables, ending with an honest verdict. Also known as a strategy tear sheet or trading backtest report.">
+<main>
+  <header>
+    <span class="eyebrow">Backtest report · Gold (XAU/USD) · the strategy that trades most often</span>
+    <h1>Momentum 16:00 Backtest</h1>
+    <p>A full, step-by-step test of one gold strategy, written for a beginner. Chapter 1 explains every word used. Each later chapter answers one question, and its answer is the reason for the next chapter.</p>
+    <div class="meta" id="meta"></div>
+  </header>
+  <section>
+    <span class="eyebrow">The answer in short</span>
+    <div class="figs" id="figs"></div>
+    <div class="answer" id="answer"></div>
+    <h3>Chapters</h3>
+    <ol class="toc" id="toc"></ol>
+  </section>
+  <div id="chapters" style="display:flex;flex-direction:column;gap:22px"></div>
+  <footer id="foot"></footer>
+</main>
+<script>
+const DATA = /*DATA*/null;
+const B = DATA.base, RL = DATA.real, LK = DATA.luck, F = DATA.fresh, LG = DATA.long, G = DATA.gold, END = yr(DATA.to);
+const R1 = (v, d = 1) => (v >= 0 ? '+' : '') + v.toFixed(d) + ' R';
+const usd50 = r => susd(r * 50);
+
+$('meta').innerHTML = ['Main test ' + DATA.from + ' to ' + DATA.to, 'Long test ' + LG.from + ' to ' + LG.to, 'Built ' + DATA.built, pill('neutral', 'DEMO ACCOUNT · NOT LIVE')].map(x => '<span>' + x + '</span>').join('');
+$('figs').innerHTML = [
+  [B.all.n + '', 'Trades, Apr 2023 – Oct 2026', B.all.perWeek.toFixed(1) + ' a week'],
+  [usd50(RL.all.r[1]), 'Profit on $10,000, realistic prices', 'ideal prices ' + usd50(B.all.r)],
+  [R1(RL.all.exp[1], 3), 'Average profit per trade', 'about $' + (RL.all.exp[1] * 50).toFixed(2) + ' on $50 risked'],
+  [R1(LG.stats.r, 0), '2008–2022, never used for choices', 'lost money in every one of those years'],
+  [sp(G.ret, 0), 'Holding gold, same period', 'worst drop ' + pc(G.dd, 0)]
+].map(([v, l, c]) => '<div class="fig"><span class="v">' + v + '</span><span class="l">' + l + '</span><span class="c">' + c + '</span></div>').join('');
+$('answer').innerHTML = '<p><b>It made a small profit in 2023–2026, and that profit is not just luck</b>: it beat 200 coin-flip versions of itself. <b>But the profit is tiny</b>: about $' + (RL.all.exp[1] * 50).toFixed(2) + ' per trade with realistic prices, so slightly worse trading costs would wipe it out. <b>And it failed the long test</b>: over 2008–2022 it lost money in every single year, even with almost free trading. The edge seems to belong to gold’s strong rise since 2024, not to the rule. Holding gold made far more.</p>';
+
+/* 1 */ const G1 = [
+  ['Gold, XAU/USD', 'The price of one ounce of gold in US dollars. The robot trades it as a CFD: a contract that follows the price without owning the metal.'],
+  ['Candle (bar)', 'One block on the chart for a fixed time, e.g. 15 minutes, showing where the price opened, its high, its low and where it closed.'],
+  ['Server time', 'The broker’s clock, New York time + 7 hours. 16:00 server time is 09:00 in New York, half an hour before the US stock market opens.'],
+  ['Day’s open', 'The first price of the trading day, at 01:00 server time.'],
+  ['Long / short', 'Long = buy, hoping the price rises. Short = sell first, hoping to buy back cheaper; profits when the price falls.'],
+  ['Trend (4-hour)', 'The bigger direction. Here: is the last 4-hour candle above (uptrend) or below (downtrend) the average of the last 100 four-hour candles (the EMA 100)?'],
+  ['EMA', 'Exponential moving average: an average price that counts recent prices more. A smooth line through the chart.'],
+  ['ATR', 'Average True Range: how far the price typically moves in a period. “Daily ATR(14)” = the average day’s range over the last 14 days. It measures how jumpy the market is.'],
+  ['Stop (stop-loss)', 'An automatic sell (or buy-back) price that caps the loss if the trade goes wrong.'],
+  ['Take-profit', 'An automatic exit price that banks the profit once the trade has gone far enough your way.'],
+  ['Risk per trade', 'The most one trade can lose if the stop works. Here 0.5% of the account: $50 on $10,000.'],
+  ['R', 'One unit of that risk. +1.5 R = won 1.5 × the risk ($75); −1 R = lost the planned $50. Results in R don’t depend on account size.'],
+  ['Win rate', 'The share of trades that made money.'],
+  ['Average win / loss', 'How much a typical winning trade makes, and a typical losing trade loses, in R.'],
+  ['Expectancy', 'The average profit per trade = win rate × average win − loss rate × average loss. Positive means the rule makes money over many trades; it decides everything.'],
+  ['Profit factor', 'Total money won ÷ total money lost. 1.0 breaks even; 1.25 means $1.25 won for every $1 lost.'],
+  ['Drawdown (worst drop)', 'The biggest fall from a high point of the account, in %. From $10,500 down to $10,000 is a 4.8% drawdown.'],
+  ['Losing streak', 'The most losing trades in a row. It tells you how much bad luck to be ready for.'],
+  ['Slippage / fills', 'The price you actually get (the fill) is often a little worse than the price you wanted. The difference is slippage, a hidden cost.'],
+  ['Ideal vs realistic prices', 'Ideal: the research’s own small costs. Realistic: each trade gets a random extra cost drawn from the demo account’s real fills, worse near big US news, tested 200 times.'],
+  ['Design years vs later years', 'Settings were chosen looking at 2023–24 (design). 2025–26 tests whether they still work on years not used to choose them.'],
+  ['Held-out month', 'Price data kept aside and never looked at until one final run: the cleanest test there is.'],
+  ['Coin-flip test (luck test)', 'The same trades on the same days, but buy or sell decided by a coin flip. If the real rule doesn’t beat almost all coin-flip versions, its results could be luck.'],
+  ['Over-fitting (curve-fitting)', 'Tuning a rule until it fits the past perfectly; it then fails on new data, like memorising last year’s exam answers.'],
+  ['Percentile', 'Where a value sits in a list sorted from worst to best. The 95th percentile is better than 95% of the list.'],
+  ['Backtest', 'Running a rule on past prices to see how it would have done. It is a simulation, not real trading.']
+];
+chapter({ no: 1, title: 'Words used in this report', kind: 'setup',
+  body: '<div class="scroll"><table><thead><tr><th>Word</th><th>What it means</th></tr></thead><tbody>' + G1.map(([w, m]) => '<tr><td><b>' + w + '</b></td><td style="white-space:normal">' + m + '</td></tr>').join('') + '</tbody></table></div>',
+  next: 'With the words in place: why this strategy, out of the five the robots run?' });
+
+/* 2 */ const C = DATA.counts;
+chapter({ no: 2, title: 'Why this strategy: it trades the most', kind: 'question',
+  body: '<p>The gold robots run five strategies. Over the same ' + ((Date.parse(DATA.to) - Date.parse(DATA.from)) / 31557600000).toFixed(1) + ' years, this is how often each one traded:</p>' +
+        '<div class="scroll"><table><thead><tr><th>Strategy</th><th class="n">Trades</th><th class="n">Per week</th></tr></thead><tbody>' +
+        C.map(c => '<tr><td>' + c.name + (c.id === 'MOM_16' ? ' ' + pill('pass', 'MOST') : '') + '</td><td class="n">' + c.n + '</td><td class="n">' + c.perWeek.toFixed(1) + '</td></tr>').join('') + '</tbody></table></div>' +
+        '<p>More trades means its results are measured more precisely: 520 trades say more than 95. But <b>trading often is not the same as making money</b>; each trade also pays a cost. The question for this report: <b>does Momentum 16:00 make money after realistic costs, by more than luck, and in more than one market phase?</b></p>',
+  next: 'First, the rule itself, exactly as the robot trades it.' });
+
+/* 3 */ chapter({ no: 3, title: 'The rule', kind: 'setup',
+  body: '<dl class="rules">' +
+        '<dt>When</dt><dd>Once a day at 16:00 server time (09:00 in New York, 22:00 or 23:00 in Malaysia).</dd>' +
+        '<dt>Direction</dt><dd>If gold is <b>above</b> the day’s open, buy; if <b>below</b>, sell short. The idea, from academic research on “intraday momentum”: the day’s move so far tends to continue into the US session.</dd>' +
+        '<dt>Filter</dt><dd>Only if that direction matches the 4-hour trend. A buy needs an uptrend; a short needs a downtrend. Otherwise no trade that day.</dd>' +
+        '<dt>Stop</dt><dd>0.5 × the daily ATR away from the entry (half a typical day’s range).</dd>' +
+        '<dt>Take-profit</dt><dd>1.5 × the stop distance.</dd>' +
+        '<dt>Exit</dt><dd>At the stop, at the take-profit, or at 23:00 server time at the latest. Never held overnight.</dd>' +
+        '<dt>Size</dt><dd>0.5% of the account at risk; skipped if the stop would cost more than $150 on one ounce.</dd></dl>' +
+        '<div class="answer"><h3>Worked example</h3><p>Gold opened the day at $4,000. At 16:00 it is $4,020: up, so the signal is “buy”. The 4-hour trend is up, so the trade is allowed. The daily ATR is $80, so the stop is 0.5 × $80 = $40 below: $3,980. The take-profit is 1.5 × $40 = $60 above: $4,080. Risk $50, so the size is $50 ÷ $40 = 1.25 oz. If the take-profit hits: +$75 (+1.5 R). If the stop hits: −$50 (−1 R). If neither by 23:00: out at whatever the price is then.</p></div>',
+  next: 'A clear rule needs a test plan that can catch the ways a backtest misleads.' });
+
+/* 4 */ chapter({ no: 4, title: 'The test plan', kind: 'setup',
+  body: '<ol><li><b>Ideal prices:</b> the starting point, with the research’s small costs.</li>' +
+        '<li><b>Realistic prices:</b> 200 runs with real slippage from the demo account.</li>' +
+        '<li><b>Inside the trades:</b> wins and losses, years, buys vs shorts, how trades end, losing streaks.</li>' +
+        '<li><b>Design years vs later years.</b></li>' +
+        '<li><b>Luck test:</b> the same trades with coin-flip directions, 200 times. <b>Pass rule:</b> the real rule beats 95% of them.</li>' +
+        '<li><b>Nearby settings and shuffled prices</b> (from earlier studies).</li>' +
+        '<li><b>The held-out month.</b></li>' +
+        '<li><b>Long history, 2008–2022:</b> 15 years never used to choose anything. <b>Pass rule:</b> it makes money overall.</li></ol>' +
+        '<p>The pass rules for steps 5 and 8, and the verdict rule (“both must pass”), were written down and saved before the first run.</p>',
+  next: 'Step 1: what happens with ideal prices.' });
+
+/* 5 */ const A = B.all;
+chapter({ no: 5, title: 'Step 1 · Ideal prices', kind: 'test', result: pill('pass', 'SMALL PROFIT'),
+  body: '<div class="figs">' + [[A.n, 'Trades'], [pc(A.win, 0), 'Win rate'], [R1(A.avgWin, 2), 'Average win'], [R1(A.avgLoss, 2), 'Average loss'], [R1(A.exp, 3), 'Expectancy per trade'], [A.pf.toFixed(2), 'Profit factor'], [usd50(A.r), 'Profit on $10,000'], [pc(A.dd), 'Worst drop']]
+          .map(([v, l]) => '<div class="fig"><span class="v">' + v + '</span><span class="l">' + l + '</span></div>').join('') + '</div>' +
+        '<div class="chart" id="c5"></div>' +
+        '<p><b>How to read it:</b> it wins a bit more than half the time, and wins and losses are about the same size (+' + A.avgWin.toFixed(2) + ' R against ' + A.avgLoss.toFixed(2) + ' R). So each trade earns on average only ' + R1(A.exp, 3) + ', about $' + (A.exp * 50).toFixed(2) + ' per $50 risked. That is a <b>thin edge</b>: small extra costs per trade matter a lot.</p>',
+  next: 'Ideal prices are too kind. The demo account’s real fills are worse, so step 2 uses them.' });
+
+/* 6 */ chapter({ no: 6, title: 'Step 2 · Realistic prices, ' + DATA.runs + ' runs', kind: 'test', result: pill('warn', 'PROFIT SHRINKS 70%'),
+  body: '<div class="scroll"><table><thead><tr><th></th><th class="n">Ideal</th><th class="n">Worst 5% of runs</th><th class="n">Typical run</th><th class="n">Best 5%</th></tr></thead><tbody>' +
+        '<tr><td>Profit on $10,000</td><td class="n">' + usd50(A.r) + '</td><td class="n">' + usd50(RL.all.r[0]) + '</td><td class="n">' + usd50(RL.all.r[1]) + '</td><td class="n">' + usd50(RL.all.r[2]) + '</td></tr>' +
+        '<tr><td>Expectancy per trade</td><td class="n">' + R1(A.exp, 3) + '</td><td class="n">' + R1(RL.all.exp[0], 3) + '</td><td class="n">' + R1(RL.all.exp[1], 3) + '</td><td class="n">' + R1(RL.all.exp[2], 3) + '</td></tr>' +
+        '<tr><td>Profit factor</td><td class="n">' + A.pf.toFixed(2) + '</td><td class="n">' + RL.all.pf[0].toFixed(2) + '</td><td class="n">' + RL.all.pf[1].toFixed(2) + '</td><td class="n">' + RL.all.pf[2].toFixed(2) + '</td></tr>' +
+        '<tr><td>Worst drop</td><td class="n">' + pc(A.dd) + '</td><td class="n">' + pc(RL.all.dd[2]) + '</td><td class="n">' + pc(RL.all.dd[1]) + '</td><td class="n">' + pc(RL.all.dd[0]) + '</td></tr></tbody></table></div>' +
+        '<div class="legend" id="leg6"></div><div class="chart" id="c6"></div>' +
+        '<p>All ' + (DATA.runs - RL.below0) + ' of ' + DATA.runs + ' runs still ended in profit, but the typical profit fell from ' + usd50(A.r) + ' to ' + usd50(RL.all.r[1]) + ' over 3.5 years: about <b>$' + (RL.all.exp[1] * 50).toFixed(2) + ' per trade</b>. A profit factor of ' + RL.all.pf[1].toFixed(2) + ' means $' + RL.all.pf[1].toFixed(2) + ' won for every $1 lost: barely above breaking even.</p>',
+  next: 'A total can hide patterns. Step 3 looks inside the trades.' });
+
+/* 7 */ const ys = Object.keys(B.years).sort(), ex = B.exits, sd = B.sides;
+chapter({ no: 7, title: 'Step 3 · Inside the trades', kind: 'test', result: pill('warn', 'MIXED'),
+  body: '<div class="two"><div><h3>By year (ideal prices)</h3><div class="chart" id="c7y"></div></div>' +
+        '<div><h3>How trades end</h3><div class="scroll"><table><thead><tr><th>Exit</th><th class="n">Trades</th><th class="n">Total</th></tr></thead><tbody>' +
+        [['TARGET', 'Take-profit hit'], ['STOP', 'Stop hit'], ['SESSION', 'Closed at 23:00']].map(([k, n]) => ex[k] ? '<tr><td>' + n + '</td><td class="n">' + ex[k].n + '</td><td class="n">' + R1(ex[k].r) + '</td></tr>' : '').join('') + '</tbody></table></div>' +
+        '<h3>Buys vs shorts</h3><div class="scroll"><table><thead><tr><th></th><th class="n">Trades</th><th class="n">Total</th><th class="n">Win rate</th></tr></thead><tbody>' +
+        ['long', 'short'].map(k => '<tr><td>' + (k === 'long' ? 'Buys' : 'Shorts') + '</td><td class="n">' + sd[k].n + '</td><td class="n">' + R1(sd[k].r) + '</td><td class="n">' + pc(sd[k].win, 0) + '</td></tr>').join('') + '</tbody></table></div></div></div>' +
+        '<ul><li><b>One year carries it:</b> 2024 made ' + R1(B.years['2024'].r) + ' of the ' + R1(A.r) + ' total; 2023 lost money.</li>' +
+        '<li><b>Most trades end at 23:00</b> (' + ex.SESSION.n + ' of ' + A.n + '), neither stopped nor at target: the move usually just drifts. The take-profit is reached only ' + ex.TARGET.n + ' times.</li>' +
+        '<li><b>Buys made ' + (sd.long.r / A.r * 100).toFixed(0) + '% of the profit.</b> Gold rose for most of this period, so buying was naturally favoured.</li>' +
+        '<li><b>Longest losing streak: ' + A.streak + ' trades in a row</b> (about ' + (A.streak * 50) + ' dollars at $50 a trade). Expect that to happen.</li></ul>',
+  next: 'The settings came from 2023–24. Did the later years, not used to choose them, hold up?' });
+
+/* 8 */ chapter({ no: 8, title: 'Step 4 · Design years vs later years', kind: 'test', result: pill('pass', 'BOTH PROFIT'),
+  body: '<div class="scroll"><table><thead><tr><th></th><th class="n">Ideal prices</th><th class="n">Realistic, typical run</th><th class="n">Trades</th></tr></thead><tbody>' +
+        '<tr><td>2023–24 (settings chosen here)</td><td class="n">' + R1(B.a.r) + '</td><td class="n">' + R1(RL.a[1]) + '</td><td class="n">' + B.a.n + '</td></tr>' +
+        '<tr><td>2025–26 (judged)</td><td class="n">' + R1(B.b.r) + '</td><td class="n">' + R1(RL.b[1]) + '</td><td class="n">' + B.b.n + '</td></tr></tbody></table></div>' +
+        '<p>Both halves made a small profit. With ideal prices the later years made less; with realistic prices slightly more, because 2025–26 had bigger daily ranges, so the fixed cost per trade was a smaller share. Neither half is convincing on its own.</p>',
+  next: 'A small profit could still be luck. Step 5 compares the rule with coin flips.' });
+
+/* 9 */ chapter({ no: 9, title: 'Step 5 · The luck test (coin flips)', kind: 'test', result: PF(LK.pass),
+  body: '<p>200 runs took the <b>same trades on the same days</b>, with the same stop, take-profit and exit, but chose buy or sell by a coin flip, each with its own realistic prices.</p>' +
+        '<div class="chart" id="c9"></div>' +
+        '<div class="scroll"><table><thead><tr><th>2023–2026, realistic prices</th><th class="n">Total</th></tr></thead><tbody>' +
+        '<tr><td>Coin flip, typical run</td><td class="n">' + R1(LK.flipP50) + '</td></tr>' +
+        '<tr><td>Coin flip, luckiest 5% start at</td><td class="n">' + R1(LK.flipP95) + '</td></tr>' +
+        '<tr><td>Always follow the 4-hour trend (ignore the day’s move), ' + LK.trendOnly.n + ' trades</td><td class="n">' + R1(LK.trendOnly.r[1]) + '</td></tr>' +
+        '<tr><td><b>The real rule</b></td><td class="n"><b>' + R1(LK.realMedR) + '</b></td></tr></tbody></table></div>' +
+        '<p><b>Passed:</b> the real rule beat every coin-flip run. Picking the direction from the day’s move <i>and</i> the trend does add something; either alone loses. Note what the coin flips also show: a random direction loses about ' + R1(-LK.flipP50, 0).replace('+', '') + ' just from trading costs, which is the hurdle any rule here must clear.</p>',
+  next: 'Not luck in these years. But is it a real pattern, or a setting that happened to fit? Step 6.' });
+
+/* 10 */ chapter({ no: 10, title: 'Step 6 · Nearby settings and shuffled prices', kind: 'test', result: pill('fail', 'CURVE-FIT FLAG'),
+  body: '<div class="scroll"><table><thead><tr><th>Signal time (realistic prices, typical total)</th><th class="n">14:00</th><th class="n">15:00</th><th class="n">16:00 (used)</th><th class="n">17:00</th><th class="n">18:00</th></tr></thead><tbody>' +
+        '<tr><td>Total R, 2023 – Oct 2026</td><td class="n">+10.8</td><td class="n">−0.3</td><td class="n">+10.8</td><td class="n">−3.0</td><td class="n">+14.2</td></tr></tbody></table></div>' +
+        '<p><b>Nearby settings:</b> a real pattern should work at neighbouring times too. Here one hour earlier (15:00) or later (17:00) <b>loses money</b>, while 14:00 and 18:00 make money. A result that flips from profit to loss hour by hour looks like chance fitting, not a reliable pattern. Flagged as possibly curve-fit.</p>' +
+        '<p><b>Shuffled prices:</b> the 15-minute bars inside each day were put in random order 200 times. The real order beat 99.5% of the shuffles over 2023–2026, but on 2025–26 alone only 66% (not significant).</p>' +
+        '<p class="small">Source: the project’s neighbouring-settings and shuffled-bars studies (12 Nov 2026), same data.</p>',
+  next: 'The cleanest check is data nobody has looked at: the held-out month.' });
+
+/* 11 */ chapter({ no: 11, title: 'Step 7 · The held-out month', kind: 'test', result: pill('pass', 'SMALL PROFIT'),
+  body: '<div class="scroll"><table><thead><tr><th>' + F.from + ' to ' + F.to + '</th><th class="n">Ideal</th><th class="n">Worst 5%</th><th class="n">Typical</th><th class="n">Best 5%</th></tr></thead><tbody>' +
+        '<tr><td>Total (' + F.base.n + ' trades)</td><td class="n">' + R1(F.base.r) + '</td><td class="n">' + R1(F.rand[0]) + '</td><td class="n">' + R1(F.rand[1]) + '</td><td class="n">' + R1(F.rand[2]) + '</td></tr></tbody></table></div>' +
+        '<p>Profitable, but ' + F.base.n + ' trades in one month prove very little. A coin can land heads 6 times out of 10.</p>',
+  next: 'Everything so far comes from 2023–2026, when gold rose strongly. The real test is a different market: 2008–2022.' });
+
+/* 12 */ const ly = Object.keys(LG.years).sort(), cs = DATA.costSweep;
+chapter({ no: 12, title: 'Step 8 · 15 years it never saw: 2008–2022', kind: 'test', result: PF(LG.pass),
+  body: '<p>The same rule on hourly price data back to 2008. These years were never used to choose anything. Hourly bars are coarser than 15-minute ones, so first a check: on 2023–2026 the hourly version took the same ' + LG.gateH1.n + ' trades and also made a profit (' + R1(LG.gateH1.r) + ' with its extra costs). So it is a fair stand-in.</p>' +
+        '<h3>Year by year, 2008–2026 (with $0.50 extra cost a side)</h3><div class="chart" id="c12"></div>' +
+        '<div class="scroll"><table><thead><tr><th>2008–2022, ' + LG.stats.n + ' trades</th><th class="n">Total</th><th class="n">Profit factor</th></tr></thead><tbody>' +
+        cs.map(c => '<tr><td>' + (c.extra === 0 ? 'Almost free trading (no extra cost, near-zero spread)' : 'Extra cost $' + c.extra.toFixed(2) + ' a side' + (c.extra === 0.5 ? ' (the written test)' : '')) + '</td><td class="n">' + R1(c.s.r) + '</td><td class="n">' + c.s.pf.toFixed(2) + '</td></tr>').join('') + '</tbody></table></div>' +
+        '<p><b>Failed, clearly.</b> It lost money in every year from 2008 to 2023. Even with almost free trading it still lost (' + R1(cs[0].s.r) + '). In those years gold moved less, so stops were small (about $' + Math.round(DATA.stopByYear['2012']) + ' in 2012 against $' + Math.round(DATA.stopByYear['2025']) + ' in 2025), and every cost was a bigger share of each trade. The rule only made money from 2024, when gold began its strong rise.</p>',
+  next: 'Putting everything side by side, including the simplest alternative: holding gold.' });
+
+/* 13 */ chapter({ no: 13, title: 'The full picture', kind: 'summary',
+  body: '<div class="scroll"><table><thead><tr><th>Step</th><th>Finding</th><th>Result</th></tr></thead><tbody>' + [
+    ['Ideal prices', 'small profit', 'pass', 'PROFIT'], ['Realistic prices', 'profit shrinks to about $1 a trade', 'warn', 'THIN'],
+    ['Inside the trades', '2024 carries it; 2023 lost', 'warn', 'MIXED'], ['Design vs later years', 'both small profits', 'pass', 'PASS'],
+    ['Coin-flip luck test', 'beat all 200', 'pass', 'PASS'], ['Nearby settings', '15:00 and 17:00 lose', 'fail', 'FLAG'],
+    ['Held-out month', 'small profit, 10 trades', 'pass', 'PASS'], ['2008–2022', 'lost every year', 'fail', 'FAIL']
+  ].map((r, i) => '<tr><td>' + (i + 1) + '. ' + r[0] + '</td><td style="white-space:normal">' + r[1] + '</td><td>' + pill(r[2], r[3]) + '</td></tr>').join('') + '</tbody></table></div>' +
+        '<p>Over the same 2023–2026 period, <b>holding gold made ' + sp(G.ret, 0) + '</b> (worst drop ' + pc(G.dd, 0) + '). This strategy, at 0.5% risk a trade, made about ' + sp(RL.all.r[1] * 50 / 10000) + ' with realistic prices.</p>',
+  next: 'What the numbers cannot show.' });
+
+/* 14 */ chapter({ no: 14, title: 'Limits and risks', kind: 'summary',
+  body: '<ul>' + [
+    '<b>The edge per trade is smaller than many cost changes.</b> A wider spread, a slower broker or more slippage near news could make it lose.',
+    '<b>One market phase.</b> The detailed test covers 2023–2026 only, mostly a gold boom.',
+    '<b>Hourly data for 2008–2022</b> is coarser than the robot’s 15-minute data; the check in chapter 12 says it is close enough, but not identical.',
+    '<b>The live demo record is too short</b> to compare: the robot was off for much of the test period.',
+    '<b>Many ideas were tested</b> in this project; a few will look good by chance.'
+  ].map(x => '<li>' + x + '</li>').join('') + '</ul>',
+  next: 'The verdict, and what a beginner should take from it.' });
+
+/* 15 */ chapter({ no: 15, title: 'Verdict and lessons', kind: 'summary', result: pill('fail', 'NOT ESTABLISHED'),
+  body: '<div class="answer"><p><b>Verdict (rule written before the run): the edge is not established.</b> It passed the luck test, but failed the 15-year test. Momentum 16:00 trades often and made a small profit in the gold boom of 2024–2026, but it has no record of making money in other markets, and its profit per trade is too small to survive realistic costs with confidence.</p></div>' +
+        '<h3>Lessons this report teaches</h3><ul>' + [
+          '<b>Trading often is not an edge.</b> More trades means more costs; 520 trades × a small cost added up to most of the profit.',
+          '<b>Look at expectancy after costs first.</b> +' + A.exp.toFixed(3) + ' R before costs became +' + RL.all.exp[1].toFixed(3) + ' R after.',
+          '<b>Beating luck in one period is not enough.</b> It beat coin flips in 2023–2026 and still lost for 15 years before that.',
+          '<b>Always compare with the simple alternative.</b> Holding gold beat it many times over.'
+        ].map(x => '<li>' + x + '</li>').join('') + '</ul>' });
+
+toc();
+$('foot').innerHTML = '<p><b>Hypothetical results.</b> Backtested performance is simulated with the benefit of hindsight and does not represent actual trading. Past performance does not guarantee future results. Gold CFDs are leveraged products and can lose money quickly. This is personal research for learning and discussion, not investment advice.</p><p>Built ' + DATA.built + ' from the project’s research scripts (research/mom16_lab.js); figures are computed from its output except where a chapter names another study as its source.</p>';
+
+onRedraw(() => {
+  lineChart('c5', [{ pts: B.eq, color: css('--strat'), w: 2.2, end: true }], { ticks: [9800, 10000, 10500, 11000, 11500, 12000], fmt: usd, h: 240, from: DATA.from, to: DATA.to });
+  legend('leg6', [[css('--strat'), 'Typical of ' + DATA.runs + ' realistic runs'], [css('--strat2'), '90% of runs'], [css('--muted'), 'Ideal prices']]);
+  lineChart('c6', [{ pts: RL.band, color: css('--strat2'), band: true }, { pts: B.eq, color: css('--muted'), w: 1.4, dash: true, end: true }, { pts: RL.medEq, color: css('--strat'), w: 2.2, end: true }],
+    { ticks: [9600, 10000, 10500, 11000, 11500, 12000], fmt: usd, h: 260, from: DATA.from, to: DATA.to, marks: [{ at: '2025-01-01', label: 'judged years →' }] });
+  barChart('c7y', Object.fromEntries(ys.map(y => [y, B.years[y].r])), ys, { color: (k, v) => v >= 0 ? '--strat' : '--fail', fmt: v => Math.round(v) + ' R', ticks: [-5, 0, 10, 20], every: 1, h: 180 });
+  histogram('c9', LK.flips, LK.realMedR, LK.flipP95, { step: 4, tick: 20, fmt: v => Math.round(v) + ' R', lfmt: v => R1(v, 0), markLabel: 'real rule', p95Label: '95th pct' });
+  barChart('c12', Object.fromEntries(ly.map(y => [y, LG.years[y].r])), ly, { color: (k, v) => v >= 0 ? '--strat' : '--fail', fmt: v => Math.round(v) + ' R', ticks: [-30, -15, 0, 15], every: 2, h: 210 });
+});
+</script>
