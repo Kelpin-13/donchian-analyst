@@ -27,6 +27,10 @@
 //| an outage no bar is read for a minute, so MT5 can fill its       |
 //| history.                                                         |
 //|                                                                  |
+//| 1.18: never a buy and a sell at the same time, across both EAs   |
+//| (owner, 17 Dec 2026, AccountGuard.mqh OppositeOpen): an entry    |
+//| against an open trade is skipped; its resting stop order is      |
+//| pulled until that trade closes.                                  |
 //| 1.17: Asian range breakout at half risk (owner, 7 Nov 2026).     |
 //| 1.16: New York ORB and momentum at 20:00 retired (owner, 6 Nov   |
 //| 2026): both off by default; they lost money once fills were /usr/bin/bash.50|
@@ -36,7 +40,7 @@
 //| (M15, 1 minute OHLC).                                            |
 //+------------------------------------------------------------------+
 #property copyright   "Donchian Analyst (personal research)"
-#property version     "1.17"
+#property version     "1.18"
 #property description "Six intraday gold strategies, flat before the rollover. Demo accounts only."
 
 #include <Trade\Trade.mqh>
@@ -125,6 +129,7 @@ string   g_qWhy[NS];
 string   g_exitWhy[NS];                // an exit the EA is still trying to make ("" = none)
 uint     g_lastErr[NS];                // last failure journaled, per strategy (one row per new problem)
 long     g_skipDay[NS];                // last day a "too small to trade" skip was journaled
+string   g_held[NS];                   // why strategy k's stop orders are held back by an opposite trade ("" = not held)
 ulong    g_posId[NS];                  // the position each strategy holds (mirrored in global variables)
 ulong    g_tpFixed[NS];                // the position whose take-profit is settled: exact, moved, or refused for good
 int      g_side[NS];
@@ -479,6 +484,8 @@ bool Enter(const int k, const int dir, const double slAbs, const double stopDist
    if(WaitingForQuote()) return true;                          // it stays queued; its stop comes from the new quote
    string reason = "";
    if(!EntryAllowed(reason)) { Journal(k, "SKIP", reason); return false; }
+   string against = OppositeOpen(dir, Magic(k));
+   if(against != "") { Journal(k, "SKIP", (dir == 1 ? "buy" : "sell") + " not sent: " + against + "; a buy and a sell are never open together"); return false; }
    double price = dir == 1 ? SymbolInfoDouble(_Symbol, SYMBOL_ASK) : SymbolInfoDouble(_Symbol, SYMBOL_BID);
    if(price <= 0) return true;
    double sl = NormalizeDouble(slAbs > 0 ? slAbs : price - dir * stopDist, _Digits);
@@ -774,18 +781,29 @@ void SyncOrders()
    for(int k = 1; k <= 3; k++)
      {
       bool oneDone = k <= 2 && HasPos(k);                         // ORB and Asian: one trade, the other side cancels
+      string heldNow = "";
       for(int s = 0; s < 2; s++)
         {
          double price = 0, sl = 0;
          ulong ord = FindOrder(k, s, price, sl);
          bool live = g_want[k][s].on && m < g_want[k][s].until && allowed && !oneDone && g_trades[k] < MAXDAY[k];
+         int dir = s == 0 ? 1 : -1;
+         string against = live ? OppositeOpen(dir, Magic(k)) : "";
+         if(against != "")
+           {
+            // Never a buy and a sell together: no order on this side while a trade runs the other way. Placed again
+            // when that trade closes; a level passed meanwhile is not chased.
+            if(ord != 0 && CancelOrder(k, ord)) g_want[k][s].placed = false;
+            heldNow = (dir == 1 ? "buy" : "sell") + " stop at " + Px(g_want[k][s].level) + " held back: " + against;
+            g_want[k][s].chase = false;
+            continue;
+           }
          if(!live)
            {
             if(ord != 0) CancelOrder(k, ord);
             if(g_want[k][s].on && (m >= g_want[k][s].until || oneDone || g_trades[k] >= MAXDAY[k])) g_want[k][s].on = false;
             continue;
            }
-         int dir = s == 0 ? 1 : -1;
          double level = g_want[k][s].level;
          bool reached = dir == 1 ? ask >= level : bid <= level;
          if(ord != 0)
@@ -822,6 +840,7 @@ void SyncOrders()
          if(placed == 1) g_want[k][s].on = false;
          if(placed == 2) g_want[k][s].watch = true;
         }
+      if(heldNow != g_held[k]) { if(heldNow != "") Journal(k, "HOLD", heldNow + "; a buy and a sell are never open together"); g_held[k] = heldNow; }
      }
   }
 

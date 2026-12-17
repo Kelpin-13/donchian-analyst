@@ -16,6 +16,9 @@
 //| stop behind the best price once a trade is 1 x it in profit      |
 //| (research/trail_lab.js),                                         |
 //| no averaging down, no martingale, daily loss limit, kill switch. |
+//| 1.09: never a buy and a sell at the same time, across both EAs   |
+//| (owner, 17 Dec 2026, AccountGuard.mqh OppositeOpen): an entry    |
+//| against an open trade is skipped.                                |
 //|                                                                  |
 //| Gold closes for about an hour at server midnight and for the     |
 //| weekend, so orders can meet "market closed": an entry stays      |
@@ -27,7 +30,7 @@
 //| this EA (broker stop, stop-out, a human) is journaled as such.   |
 //+------------------------------------------------------------------+
 #property copyright   "Donchian Analyst (personal research)"
-#property version     "1.08"
+#property version     "1.09"
 #property description "Donchian breakout on gold, long and short. Demo accounts only."
 
 #include <Trade\Trade.mqh>
@@ -336,6 +339,12 @@ bool OpenPosition(const int dir, const double atr, const datetime sigBar)
   {
    if(!IsDemo()) { Alert("DonchianGold: not a demo account. No order sent."); ExpertRemove(); return false; }
    if(WaitingForQuote()) return true;                              // it stays pending; its stops come from the new quote
+   string against = OppositeOpen(dir, InpMagic);
+   if(against != "")
+     {
+      Journal("SKIP", (dir == 1 ? "long" : "short") + " entry not sent: " + against + "; a buy and a sell are never open together");
+      return false;
+     }
    int late = MinutesIntoBar();
    if(late > ENTRY_LATE_MIN)
      {

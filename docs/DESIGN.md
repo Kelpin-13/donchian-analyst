@@ -891,3 +891,12 @@ The owner asked for the strategy that trades most often, in full detail. MOM_16 
 | R-Breaker | 95 | +10.6 | +0.111 | PASS | FAIL: -85.6 R, PF 0.70 (+4.4) | not established |
 
 All five beat their coin flips in 2023-26; none made money over 2008-2022 at the long tests' cost. The "$0 extra" column runs on the old file's zero spread, cheaper than any real broker; it shows Dual Thrust's and H4's older edge was smaller than a realistic cost. Nothing in the EAs is changed.
+
+## 49. Never a buy and a sell at the same time (owner, 17 Dec 2026)
+
+On 16 Dec at 20:00 H4 Donchian opened a short; on 17 Dec at 09:25 the Asian breakout's buy stop filled. The two EAs did not look at each other's positions (and on 4 Nov Dual Thrust and the New York ORB had done the same inside GoldIntraday), so the account held a buy and a sell of gold together: each with its own stop and take-profit, the net exposure close to nothing while both pay spread. The owner's rule: no buy and sell open at the same time.
+
+- `OppositeOpen(dir, ownMagic)` in `mt5/AccountGuard.mqh`, shared by both EAs: "" when no position on the symbol runs against `dir`, else which one does (named from its magic number; magic 0 is a manual trade). The asking strategy's own position is left out, so Dual Thrust's stop-and-reverse order, which sits at its own stop, still works.
+- The first trade in wins. An entry against an open position is skipped with a SKIP row; the open trade is never closed for it. GoldIntraday 1.18 also pulls a resting stop order on the blocked side (one HOLD row when that starts) and puts it back once the opposite trade has closed; a level passed in the meantime is not chased. DonchianGold 1.09 skips its entry.
+- Left over: two resting orders on opposite sides, from different strategies, cannot both fill between two ticks unless gold crosses both levels inside one tick, and the next tick pulls the other one. Trades already open when the build is loaded are left as they are.
+- What it would have changed, 2023-04 to 2026-10 at research costs (the five strategies as in section 48, all trades in entry order, a trade dropped when another strategy held the other side at its entry): 119 of 1,400 trades skipped (Asian 63, Dual Thrust 25, Momentum 16:00 24, R-Breaker 7, H4 0), their total -12.2 R; the book from +153.1 R to +165.3 R. A description of the rule's cost, not a test: the rule was set by the owner, not chosen from this number. The research engines still run each strategy alone, so the five reports are unchanged.

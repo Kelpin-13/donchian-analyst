@@ -1038,6 +1038,31 @@ ok(DgCap.ea.OpenPosition(-1, 80, FRI_BAR - 14400) === false && DgCap.b.sends.len
 ok(DgCap.ea.OpenPosition(-1, 70, FRI_BAR - 14400) === false && DgCap.b.sends.length === 1 && rowsNamed(DgCap.b, 'ENTRY_SHORT').length === 1,
    'and one costing $140 goes');
 
+section('MT5: never a buy and a sell at the same time (owner, 17 Dec 2026)');
+{
+  // The 16-17 Dec clash: H4 Donchian short open, then the Asian breakout bought.
+  const Op = giCap();
+  Op.b.position = { ticket: 5, dir: -1, lots: 0.006, sl: 3772.673, tp: 3509.354, price: 3622.295, time: srv(12, 16, 20), magic: 20261009 };
+  ok(Op.ea.Enter(2, 1, 0, 30, 'break above 3686.855') === false && Op.b.sends.length === 0 &&
+     /^buy not sent: a sell is open \(H4 Donchian\); a buy and a sell are never open together$/.test((rowsNamed(Op.b, 'SKIP')[0] || {}).detail),
+     'GoldIntraday: a buy while H4 Donchian holds a sell is skipped and journaled, nothing sent');
+  ok(Op.ea.Enter(2, -1, 0, 30, 'break below') === false && Op.b.sends.length === 1, 'a sell in the same direction still goes');
+  const Op2 = giCap();
+  Op2.b.position = { ticket: 6, dir: 1, lots: 0.003, sl: 3600, tp: 3800, price: 3700, time: srv(12, 17, 9), magic: 20261015 };
+  ok(Op2.b.env.OppositeOpen(-1, 20261015) === '' && Op2.b.env.OppositeOpen(-1, 20261014) === 'a buy is open (Dual Thrust)',
+     "a strategy's own position never blocks it (Dual Thrust's stop-and-reverse); another strategy's does");
+  const Od = dgAttach(FRI_LAST);
+  Od.b.tick(FRI_LAST + 1, 3896.6);
+  Od.b.position = { ticket: 7, dir: 1, lots: 0.014, sl: 3653.03, tp: 3734.118, price: 3686.855, time: FRI_LAST, magic: 20261014 };
+  ok(Od.ea.OpenPosition(-1, 70, FRI_BAR - 14400) === false && Od.b.sends.length === 0 &&
+     /^short entry not sent: a buy is open \(Asian range breakout\)/.test((rowsNamed(Od.b, 'SKIP')[0] || {}).detail),
+     'DonchianGold: a short while the Asian breakout holds a buy is skipped');
+  const giF = functionsOf(readMt5('GoldIntraday.mq5')), so = giF.SyncOrders.body;
+  ok(so.indexOf('OppositeOpen(dir, Magic(k))') > 0 && so.indexOf('OppositeOpen(dir, Magic(k))') < so.indexOf('PlaceStop(') &&
+     so.indexOf('OppositeOpen(dir, Magic(k))') < so.indexOf('Enter(') && giF.Enter.body.indexOf('OppositeOpen(') < giF.Enter.body.search(/trade\.(Buy|Sell)\(/),
+     'GoldIntraday asks before placing or keeping a stop order and before every market entry');
+}
+
 section('MT5 account stop (15% below the peak)');
 {
   const A = fakeBroker({ magic: 20261009, open: () => true });

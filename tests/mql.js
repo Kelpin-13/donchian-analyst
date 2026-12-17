@@ -193,7 +193,9 @@ function fakeBroker({ magic, open }) {
     }
   });
   // Both EAs include mt5/AccountGuard.mqh: its real code, on this broker.
-  b.env.DrawdownStop = loadEa('AccountGuard.mqh', { env: b.env }).DrawdownStop;
+  const guard = loadEa('AccountGuard.mqh', { env: b.env });
+  b.env.DrawdownStop = guard.DrawdownStop;
+  b.env.OppositeOpen = guard.OppositeOpen;
   return b;
 }
 
