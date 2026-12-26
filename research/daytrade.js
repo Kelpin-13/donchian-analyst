@@ -125,10 +125,14 @@ function simulate(bars, cfg, ser) {
       else if (k.c > xu) pending = { type: 'EXIT', why: 'CHANNEL' };
       else if (pos.bars >= cfg.maxBars) pending = { type: 'EXIT', why: 'TIME' };
     }
+    // cfg.online(t) (research/refine_lab.js, default none): false = the robot was offline at this close. It decides nothing;
+    // only the orders already at the broker (hard stop, moved stop, target) keep working.
+    const online = !cfg.online || cfg.online(k.t);
+    if (!online) pending = null;
     if (pos && cfg.trail) {                     // after this close's checks: the moved stop counts from the next bar
       const best = pos.side === 1 ? k.h : k.l;  // bar highs and lows (Bid), as the EA reads them from its H4 bars
       pos.best = pos.best === undefined ? best : pos.side === 1 ? Math.max(pos.best, best) : Math.min(pos.best, best);
-      if ((pos.best - pos.entry) * pos.side >= cfg.trail.at * pos.risk) {
+      if (online && (pos.best - pos.entry) * pos.side >= cfg.trail.at * pos.risk) {
         const s = cfg.trail.lock ? pos.entry : pos.best - pos.side * cfg.trail.dist * pos.risk;
         if (cfg.trail.broker) { if ((s - pos.hard) * pos.side > 0) { pos.hard = s; pos.trailed = true; } }
         else if ((s - pos.stop) * pos.side > 0) pos.stop = s;
@@ -141,6 +145,7 @@ function simulate(bars, cfg, ser) {
     if (cfg.maxStop && sig.stopDist > cfg.maxStop) return null;     // over the cap: the EA journals a SKIP
     if (cfg.entryGuard && cfg.entryGuard(k.t)) return null;         // research/spread_guard_lab.js (default off): spread too wide, no new entry
     const side = sig.type === 'LONG' ? 1 : -1;
+    if (cfg.sideOk && !cfg.sideOk(side, k.t)) return null;          // research/refine_lab.js (default off): a side filter at the entry
     // Buy at Ask (Bid + spread), sell at Bid; slippage against us either way.
     // cfg.slipUsd (stress tests only, default 0): that many extra dollars of slippage on top, every non-limit fill;
     // cfg.slipFn(t) (research/realism_lab.js): extra dollars drawn for this one fill.
