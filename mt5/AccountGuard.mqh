@@ -36,10 +36,12 @@ string DrawdownStop(const double maxPct)
 string MagicName(const long magic)
   {
    if(magic == 20261009) return "H4 Donchian";
-   if(magic == 20261014) return "Asian range breakout";
-   if(magic == 20261015) return "Dual Thrust";
-   if(magic == 20261016) return "R-Breaker";
-   if(magic == 20261017) return "Momentum 16:00";
+   if(magic == 20261014) return "New York ORB";                    // GoldIntraday: 20261013 + the strategy's number
+   if(magic == 20261015) return "Asian range breakout";
+   if(magic == 20261016) return "Dual Thrust";
+   if(magic == 20261017) return "R-Breaker";
+   if(magic == 20261018) return "Momentum 16:00";
+   if(magic == 20261019) return "Momentum 20:00";
    if(magic == 0) return "a manual trade";
    return "magic " + IntegerToString(magic);
   }

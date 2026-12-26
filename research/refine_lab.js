@@ -31,6 +31,10 @@
  *     decision) | B2 B1 without Dual Thrust and MOM_16 (flagged in DESIGN 37) | B3 H4 + R-Breaker | B4 H4 alone.
  *     Pick on 2023-24 by the worst-5% run's profit / drawdown. PASS on 2025-26 if that figure beats B1's and median profit is
  *     at least 90% of B1's. The four were flagged on these same years, so a pass is weak evidence.
+ * RESULTS (26 Dec 2026, one run, 100 runs of random fills): Q1 today's 4 ATR picked, nothing to judge (no change). Q2 FAIL:
+ * better in 2015-22 and in dollars, but not in 2008-14 at scaled costs (+24.9 R against +29.4 R). Q3 FAIL: PF 1.02, +7.9 R in
+ * 15 years, about break-even. Q4 FAIL: B2 picked, better ratio on 2025-26 (3.94 against 3.78) but 69% of the profit.
+ * Being offline as the live PC was cut H4 from +16.7 to +8.8 R (2023-24) and from +32.6 to +16.0 R (2025-26). DESIGN 50.
  * Nothing in the EAs changes unless its question passes. Research only: nothing here trades.
  */
 const I = require('./intraday.js'), R = require('./daytrade.js');

@@ -900,3 +900,20 @@ On 16 Dec at 20:00 H4 Donchian opened a short; on 17 Dec at 09:25 the Asian brea
 - The first trade in wins. An entry against an open position is skipped with a SKIP row; the open trade is never closed for it. GoldIntraday 1.18 also pulls a resting stop order on the blocked side (one HOLD row when that starts) and puts it back once the opposite trade has closed; a level passed in the meantime is not chased. DonchianGold 1.09 skips its entry.
 - Left over: two resting orders on opposite sides, from different strategies, cannot both fill between two ticks unless gold crosses both levels inside one tick, and the next tick pulls the other one. Trades already open when the build is loaded are left as they are.
 - What it would have changed, 2023-04 to 2026-10 at research costs (the five strategies as in section 48, all trades in entry order, a trade dropped when another strategy held the other side at its entry): 119 of 1,400 trades skipped (Asian 63, Dual Thrust 25, Momentum 16:00 24, R-Breaker 7, H4 0), their total -12.2 R; the book from +153.1 R to +165.3 R. A description of the rule's cost, not a test: the rule was set by the owner, not chosen from this number. The research engines still run each strategy alone, so the five reports are unchanged.
+
+## 50. Refining the book: four questions, none passed; the PC being offline costs half of H4 (owner, 26 Dec 2026)
+
+`research/refine_lab.js`, all rules committed (575bf58) before the single run; realistic fills, 100 runs, medians. Prompted by the live journals: from 7 Nov to 24 Dec 2026 the H4 robot was online for 76 of its 197 decision times (39%), and its worst loss (11 Dec, -$88.90, about 2 R) ran to the 4 ATR broker stop because the 2 ATR strategy stop is judged by the robot, which was off.
+
+| Question | Result | |
+|---|---|---|
+| Q1 A closer broker stop (3, 2.5 or 2 ATR) against outages | 4 ATR had the best 2023-24 ratio with outages (1.37; 0.94, 0.97, 0.23) | no change |
+| Q2 H4 only with the 126-day trend | 2023-26: +47.6 R on 132 trades against +49.4 R on 208, drawdown 4.7 R against 7.6 R; 2008-14 at scaled costs +24.9 R against +29.4 R | FAIL (one of three checks) |
+| Q3 H4 on 2008-22 with costs scaled to the price of the time | +7.9 R in 15 years, PF 1.02 (dollar costs: -44.3 R); 2008-14 +29.4 R, 2015-22 -21.5 R | FAIL |
+| Q4 Drop Dual Thrust and MOM_16 | 2025-26 worst-5% profit/drawdown 3.94 against 3.78, but +42.0 R against +61.3 R (69% of the profit) | FAIL |
+
+- **Outages are the largest effect measured.** The live on/off pattern halves H4: +16.7 to +8.8 R on 2023-24, +32.6 to +16.0 R on 2025-26. No setting tried on H4 is worth as much. The model covers H4's 4-hour decisions only; the intraday strategies also miss entries and their 23:00 close (17 and 22 Dec).
+- **Cause, from the Windows event log:** the laptop left mains power on 22 Dec about 20:50 local; six minutes later Windows' battery budget ended network use in standby, the minute MT5 lost its connection, until 24 Dec 02:59. Sleep is "never" on mains only (3 minutes on battery).
+- Q3 corrects how section 48's H4 failure reads: with fair costs H4 was about break-even over 2008-22, not a steady loser, and lost for the eight years 2015-22. Still not established.
+- Q2 is the only near miss: smaller drawdowns in every period, fewer trades. Not built and not re-cut; new data after 26 Dec 2026 would be the fair test.
+- Found on the way: the intraday chart's Asian weight input is still 1.00, so the owner's 7 Nov decision (0.5) never took effect live: MT5 keeps a chart's inputs when an EA is recompiled. And section 49's `MagicName()` was one strategy off (Dual Thrust was called R-Breaker in HOLD and SKIP rows; blocking itself was right). Fixed; a test now ties the names to GoldIntraday's own list.

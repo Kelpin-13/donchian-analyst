@@ -1048,15 +1048,20 @@ section('MT5: never a buy and a sell at the same time (owner, 17 Dec 2026)');
      'GoldIntraday: a buy while H4 Donchian holds a sell is skipped and journaled, nothing sent');
   ok(Op.ea.Enter(2, -1, 0, 30, 'break below') === false && Op.b.sends.length === 1, 'a sell in the same direction still goes');
   const Op2 = giCap();
-  Op2.b.position = { ticket: 6, dir: 1, lots: 0.003, sl: 3600, tp: 3800, price: 3700, time: srv(12, 17, 9), magic: 20261015 };
-  ok(Op2.b.env.OppositeOpen(-1, 20261015) === '' && Op2.b.env.OppositeOpen(-1, 20261014) === 'a buy is open (Dual Thrust)',
+  Op2.b.position = { ticket: 6, dir: 1, lots: 0.003, sl: 3600, tp: 3800, price: 3700, time: srv(12, 17, 9), magic: 20261016 };
+  ok(Op2.b.env.OppositeOpen(-1, 20261016) === '' && Op2.b.env.OppositeOpen(-1, 20261015) === 'a buy is open (Dual Thrust)',
      "a strategy's own position never blocks it (Dual Thrust's stop-and-reverse); another strategy's does");
   const Od = dgAttach(FRI_LAST);
   Od.b.tick(FRI_LAST + 1, 3896.6);
-  Od.b.position = { ticket: 7, dir: 1, lots: 0.014, sl: 3653.03, tp: 3734.118, price: 3686.855, time: FRI_LAST, magic: 20261014 };
+  Od.b.position = { ticket: 7, dir: 1, lots: 0.014, sl: 3653.03, tp: 3734.118, price: 3686.855, time: FRI_LAST, magic: 20261015 };
   ok(Od.ea.OpenPosition(-1, 70, FRI_BAR - 14400) === false && Od.b.sends.length === 0 &&
      /^short entry not sent: a buy is open \(Asian range breakout\)/.test((rowsNamed(Od.b, 'SKIP')[0] || {}).detail),
      'DonchianGold: a short while the Asian breakout holds a buy is skipped');
+  // Each strategy's label must follow the EA's own numbering (magic base + its place in NAMES).
+  const giSrc = readMt5('GoldIntraday.mq5'), base = +/InpMagicBase\s*=\s*(\d+)/.exec(giSrc)[1], order = /NAMES\[NS\]\s*=\s*\{([^}]*)\}/.exec(giSrc)[1].match(/\w+/g);
+  const label = { NY_ORB: 'New York ORB', ASIAN_NARROW: 'Asian range breakout', DUAL_THRUST: 'Dual Thrust', R_BREAKER: 'R-Breaker', MOM_16: 'Momentum 16:00', MOM_20: 'Momentum 20:00' };
+  ok(order.length === 7 && order.slice(1).every((n, i) => { Op2.b.position.magic = base + i + 1; return Op2.b.env.OppositeOpen(-1, 1) === 'a buy is open (' + label[n] + ')'; }),
+     'each magic number is named as the strategy GoldIntraday gives it to');
   const giF = functionsOf(readMt5('GoldIntraday.mq5')), so = giF.SyncOrders.body;
   ok(so.indexOf('OppositeOpen(dir, Magic(k))') > 0 && so.indexOf('OppositeOpen(dir, Magic(k))') < so.indexOf('PlaceStop(') &&
      so.indexOf('OppositeOpen(dir, Magic(k))') < so.indexOf('Enter(') && giF.Enter.body.indexOf('OppositeOpen(') < giF.Enter.body.search(/trade\.(Buy|Sell)\(/),
